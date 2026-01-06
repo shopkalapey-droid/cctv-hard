@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ماشین حساب مدت زمان ضبط هارد دوربین مداربسته</title>
+    <style>
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background: #f4f7fa;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        p.intro {
+            text-align: center;
+            color: #555;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            padding: 14px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #eef5fc;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .result h2 {
+            color: #2c3e50;
+            margin-top: 0;
+        }
+        .notes {
+            margin-top: 30px;
+            font-size: 14px;
+            color: #666;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ماشین حساب مدت زمان ضبط هارد دوربین مداربسته</h1>
+        <p class="intro">محاسبه دقیق تعداد روز ضبط مداوم (۲۴ ساعته) بر اساس بیت‌ریت‌های استاندارد Hikvision، Dahua و منابع معتبر</p>
+
+        <div class="form-group">
+            <label for="hdd">ظرفیت هارد (ترابایت)</label>
+            <input type="number" id="hdd" step="0.5" min="1" value="4" placeholder="مثل 1، 2، 4، 6، 8، 10">
+        </div>
+
+        <div class="form-group">
+            <label for="cameras">تعداد دوربین‌ها</label>
+            <input type="number" id="cameras" min="1" value="8" placeholder="مثل 4، 8، 16">
+        </div>
+
+        <div class="form-group">
+            <label for="resolution">رزولوشن دوربین</label>
+            <select id="resolution">
+                <option value="1080p">1080p (2MP)</option>
+                <option value="4MP">4MP</option>
+                <option value="5MP">5MP</option>
+                <option value="8MP">8MP (4K)</option>
+                <option value="12MP">12MP</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="codec">کدک فشرده‌سازی</label>
+            <select id="codec">
+                <option value="H.264">H.264</option>
+                <option value="H.265" selected>H.265 (پیش‌فرض - صرفه‌جویی بیشتر)</option>
+            </select>
+        </div>
+
+        <button onclick="calculate()">محاسبه مدت زمان ضبط</button>
+
+        <div id="result" class="result">
+            <h2>نتایج محاسبه</h2>
+            <p id="summary"></p>
+            <p id="details"></p>
+            <p id="days"></p>
+        </div>
+
+        <div class="notes">
+            <strong>توضیحات مهم:</strong><br>
+            • این محاسبه تقریبی است و بر اساس بیت‌ریت متوسط (حرکت معمولی در صحنه).<br>
+            • با موشن دیتکشن (تشخیص حرکت)، مدت زمان می‌تواند ۲ تا ۵ برابر بیشتر شود.<br>
+            • H.265 تقریباً ۵۰٪ فضای کمتری نسبت به H.264 مصرف می‌کند.<br>
+            • همیشه ۱۰-۲۰٪ حاشیه ایمنی در نظر بگیرید.<br>
+            • بیت‌ریت‌ها بر اساس استانداردهای Hikvision، Dahua، JVSG و SCW تنظیم شده‌اند.
+        </div>
+    </div>
+
+    <script>
+        // جدول بیت‌ریت (kbps) - مقادیر استاندارد
+        const bitrates = {
+            "1080p": { "H.264": 4096, "H.265": 2048 },
+            "4MP":   { "H.264": 8192, "H.265": 4096 },
+            "5MP":   { "H.264": 10240, "H.265": 5120 },
+            "8MP":   { "H.264": 16384, "H.265": 8192 },
+            "12MP":  { "H.264": 24576, "H.265": 12288 }
+        };
+
+        function calculate() {
+            const hddTB = parseFloat(document.getElementById("hdd").value);
+            const cameras = parseInt(document.getElementById("cameras").value);
+            const resolution = document.getElementById("resolution").value;
+            const codec = document.getElementById("codec").value;
+
+            if (!hddTB || !cameras || hddTB <= 0 || cameras <= 0) {
+                alert("لطفاً مقادیر معتبر وارد کنید!");
+                return;
+            }
+
+            const bitrate = bitrates[resolution][codec];
+            const usableGB = hddTB * 1000 * 0.90; // ۹۰٪ ظرفیت واقعی
+            const dailyGBPerCamera = (bitrate * 1000 * 86400) / (8 * 1000 ** 3);
+            const dailyGBTotal = dailyGBPerCamera * cameras;
+            const days = usableGB / dailyGBTotal;
+
+            document.getElementById("summary").innerHTML = 
+                `<strong>هارد ${hddTB} ترابایت - ${cameras} دوربین ${resolution} - کدک ${codec}</strong>`;
+
+            document.getElementById("details").innerHTML = 
+                `بیت‌ریت هر دوربین: ${bitrate.toLocaleString()} kbps<br>` +
+                `مصرف روزانه هر دوربین: ≈ ${dailyGBPerCamera.toFixed(2)} GB<br>` +
+                `مصرف روزانه کل: ≈ ${dailyGBTotal.toFixed(2)} GB<br>` +
+                `ظرفیت قابل استفاده هارد: ≈ ${usableGB.toFixed(1)} GB`;
+
+            document.getElementById("days").innerHTML = 
+                `<strong style="font-size: 1.4em; color: #27ae60;">تعداد روز ضبط تقریبی: ${days.toFixed(1)} روز</strong>`;
+
+            document.getElementById("result").classList.add("show");
+        }
+    </script>
+</body>
+</html>
